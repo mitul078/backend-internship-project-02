@@ -1,5 +1,5 @@
 
-import { reminder_queue } from "../../infra/queues/queue";
+import { reminder_queue } from "../../infra/queues/queue.js";
 import { ConflictError, NotFoundError } from "../../shared/errors/error_types.js";
 import reminderRepository from "./reminder.repository.js";
 
@@ -16,14 +16,14 @@ async function create_reminder({ reminder, remindAt }) {
 
     const job = await reminder_queue.add("fire-reminder", { reminder }, { delay: delay })
 
-    await reminderRepository.create_reminder({
+    const saved_reminder = await reminderRepository.create_reminder({
         jobId: job.id,
         reminder,
         remindAt,
     })
 
 
-    return { message: "REMINDER SCHEDULED SUCCESSFULLY" }
+    return { saved_reminder, message: "REMINDER SCHEDULED SUCCESSFULLY" }
 
 
 }
@@ -48,9 +48,9 @@ async function cancel_reminder(id) {
         await job.remove()
     }
 
-    await reminderRepository.update_status({ id, status: "CANCELED" })
+    const updated_reminder = await reminderRepository.update_status({ id, status: "CANCELED" })
 
-    return { message: "REMINDER CANCELED SUCCESSFULLY" }
+    return { updated_reminder, message: "REMINDER CANCELED SUCCESSFULLY" }
 
 }
 
